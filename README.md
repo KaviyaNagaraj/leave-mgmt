@@ -3,7 +3,7 @@
 Django REST Framework + PostgreSQL. JWT auth, role-based access (Employee / Manager / HR),
 approval workflow, audit log, Swagger docs, 98% test coverage, Docker, GitHub Actions CI/CD.
 
-**Live demo:** `https://<your-app>.onrender.com/api/docs/`  *(replace after deploy)*
+**Live demo:** `https://leave-mgmt-ue1r.onrender.com`  *(replace after deploy)*
 
 ## Roles & permissions
 
