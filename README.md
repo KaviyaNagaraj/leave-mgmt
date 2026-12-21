@@ -1,7 +1,7 @@
 # Employee Leave Management API
 
 Django REST Framework + PostgreSQL. JWT auth, role-based access (Employee / Manager / HR),
-approval workflow, audit log, Swagger docs, 98% test coverage, Docker, GitHub Actions CI/CD.
+approval workflow, audit log, Swagger docs, 99% test coverage, Docker, GitHub Actions CI/CD.
 
 **Live demo:** `https://leave-mgmt-ue1r.onrender.com`  *(replace after deploy)*
 
