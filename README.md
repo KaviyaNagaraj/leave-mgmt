@@ -1,10 +1,12 @@
 # Employee Leave Management API
 
-Django REST Framework + PostgreSQL. JWT auth, role-based access (Employee / Manager / HR),
-approval workflow, audit log, Swagger docs, 99% test coverage, Docker, GitHub Actions CI/CD.
+Full-stack leave management app: Django REST Framework + PostgreSQL backend with a web UI. JWT auth, role-based access (Employee / Manager / HR), approval workflow, audit log, Swagger docs, 99% test coverage, Docker, GitHub Actions CI/CD.
 
-**Live demo:** `https://leave-mgmt-ue1r.onrender.com`  *(replace after deploy)*
+**Web app:** [https://leave-mgmt-ue1r.onrender.com/app/](https://leave-mgmt-ue1r.onrender.com/app/)
 
+**API docs (Swagger):** [https://leave-mgmt-ue1r.onrender.com/api/docs/](https://leave-mgmt-ue1r.onrender.com/api/docs/)
+
+> Demo login (password `Pass@1234`): `hr`, `manager`, `employee1`, `employee2`. The app runs on Render's free plan, so the first request after idle time can take 30-60 seconds.
 ## Roles & permissions
 
 | Action | Employee | Manager | HR |
