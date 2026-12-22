@@ -1,0 +1,164 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leave Management</title>
+  <link rel="stylesheet" href="{% static 'web/style.css' %}">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<main id="login-view" class="login-wrap">
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <h1>Leave Management</h1>
+    <p class="muted">Sign in to continue</p>
+    <label>Username
+      <input id="login-username" name="username" required autofocus>
+    </label>
+    <label>Password
+      <input id="login-password" name="password" type="password" required>
+    </label>
+    <p id="login-error" class="error" hidden></p>
+    <button class="btn primary" type="submit">Sign in</button>
+
+    <div class="demo-box">
+      <p class="muted small">Demo users (password <code>Pass@1234</code>) - click to fill:</p>
+      <div class="chips">
+        <button type="button" class="chip" data-demo="employee1">employee1</button>
+        <button type="button" class="chip" data-demo="manager">manager</button>
+        <button type="button" class="chip" data-demo="hr">hr</button>
+      </div>
+    </div>
+    <p class="muted small"><a href="/api/docs/">API docs (Swagger)</a></p>
+  </form>
+</main>
+
+<!-- ============ APP ============ -->
+<div id="app-view" hidden>
+  <header class="topbar">
+    <div class="brand">Leave Management</div>
+    <div class="who">
+      <span id="who-name"></span>
+      <span id="who-role" class="badge"></span>
+      <button id="logout-btn" class="btn ghost small-btn" type="button">Log out</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="mine">My Leaves</button>
+    <button class="tab" data-tab="team" id="tab-team" hidden>Team Requests</button>
+    <button class="tab" data-tab="audit" id="tab-audit" hidden>Audit Log</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- My leaves -->
+    <section id="panel-mine" class="panel">
+      <h2>Leave balance</h2>
+      <div id="balances" class="balances"></div>
+
+      <div class="grid-2">
+        <form id="apply-form" class="card">
+          <h2>Apply for leave</h2>
+          <label>Leave type
+            <select id="apply-type" required></select>
+          </label>
+          <div class="row">
+            <label>From <input id="apply-from" type="date" required></label>
+            <label>To <input id="apply-to" type="date" required></label>
+          </div>
+          <label>Reason
+            <textarea id="apply-reason" rows="3" placeholder="Optional"></textarea>
+          </label>
+          <p id="apply-error" class="error" hidden></p>
+          <button class="btn primary" type="submit">Submit request</button>
+        </form>
+
+        <div class="card">
+          <h2>My requests</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th></th>
+              </tr></thead>
+              <tbody id="mine-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Team requests -->
+    <section id="panel-team" class="panel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Team requests</h2>
+          <label class="inline">Status
+            <select id="team-status">
+              <option value="PENDING">Pending</option>
+              <option value="">All</option>
+              <option value="APPROVED">Approved</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th>
+              <th>Reason</th><th>Status</th><th></th>
+            </tr></thead>
+            <tbody id="team-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audit log -->
+    <section id="panel-audit" class="panel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Audit log</h2>
+          <div class="filters">
+            <label class="inline">Action
+              <select id="audit-action">
+                <option value="">All</option>
+                <option>CREATE</option><option>UPDATE</option><option>DELETE</option>
+                <option>APPROVE</option><option>REJECT</option><option>CANCEL</option>
+              </select>
+            </label>
+            <label class="inline">Model
+              <select id="audit-model">
+                <option value="">All</option>
+                <option>LeaveRequest</option><option>User</option><option>Department</option>
+                <option>LeaveType</option><option>LeaveBalance</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Time</th><th>User</th><th>Action</th><th>Model</th><th>ID</th>
+              <th>IP</th><th>Changes</th>
+            </tr></thead>
+            <tbody id="audit-body"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button id="audit-prev" class="btn ghost small-btn" type="button">Previous</button>
+          <span id="audit-count" class="muted small"></span>
+          <button id="audit-next" class="btn ghost small-btn" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="{% static 'web/app.js' %}"></script>
+</body>
+</html>
