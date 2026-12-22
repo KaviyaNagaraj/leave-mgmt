@@ -60,3 +60,31 @@ nobody approves their own leave. Every create/update/delete/approve/reject/cance
 
 1. Push to GitHub. 2. Render → New → Blueprint → pick repo (uses `render.yaml`).
 3. Render service → Settings → Deploy Hook → copy URL → GitHub repo Secrets → `RENDER_DEPLOY_HOOK`.
+
+
+## Screenshots
+
+**Login** (demo users are one click away)
+
+![Login](docs/screenshots/01-login.png)
+
+**Employee: balance, apply for leave, my requests**
+
+![Employee](docs/screenshots/02-employee-apply.png)
+
+**Manager: approve or reject team requests**
+
+![Manager team requests](docs/screenshots/03-manager-team.png)
+![Manager approved](docs/screenshots/04-manager-approved.png)
+
+**HR: audit log of every action**
+
+![HR audit log](docs/screenshots/05-hr-audit.png)
+
+**API documentation (Swagger)**
+
+![Swagger](docs/screenshots/06-swagger.png)
+
+**CI/CD: all jobs green**
+
+![CI](docs/screenshots/07-ci-green.png)
