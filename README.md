@@ -88,3 +88,11 @@ nobody approves their own leave. Every create/update/delete/approve/reject/cance
 **CI/CD: all jobs green**
 
 ![CI](docs/screenshots/07-ci-green.png)
+
+## Features added in v2
+
+- **Working-day calculation**: weekends and public holidays are not deducted from leave balance; live preview while applying.
+- **Team calendar**: month view of who is on leave, with public holidays.
+- **Conflict warning**: warns employees and managers when teammates are already on leave.
+- **HR analytics**: KPIs and charts by month, leave type and department, plus CSV export (audit-logged).
+- **Holiday management** for HR.
