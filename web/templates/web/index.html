@@ -9,36 +9,85 @@
 <body>
 
 <!-- ============ LOGIN ============ -->
-<main id="login-view" class="login-wrap">
-  <form id="login-form" class="card login-card" autocomplete="on">
-    <h1>Leave Management</h1>
-    <p class="muted">Sign in to continue</p>
-    <label>Username
-      <input id="login-username" name="username" required autofocus>
-    </label>
-    <label>Password
-      <input id="login-password" name="password" type="password" required>
-    </label>
-    <p id="login-error" class="error" hidden></p>
-    <button class="btn primary" type="submit">Sign in</button>
+<main id="login-view" class="auth">
+  <aside class="auth-brand">
+    <div class="brand-top"><span class="logo-badge"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg></span><span>Leave Management</span></div>
 
-    <div class="demo-box">
-      <p class="muted small">Demo users (password <code>Pass@1234</code>) - click to fill:</p>
-      <div class="chips">
-        <button type="button" class="chip" data-demo="employee1">employee1</button>
-        <button type="button" class="chip" data-demo="manager">manager</button>
-        <button type="button" class="chip" data-demo="hr">hr</button>
-      </div>
+    <div class="brand-body">
+      <h1>Time off, <br>sorted.</h1>
+      <p class="lead">Apply, approve and track leave in one place, with every action on record.</p>
+      <ul class="points">
+        <li>
+          <span class="pt-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></span>
+          <div><strong>Working-day aware</strong><span>Weekends and public holidays are never deducted.</span></div>
+        </li>
+        <li>
+          <span class="pt-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.4c1.9.8 3 2.6 3 5.6"/></svg></span>
+          <div><strong>Team calendar</strong><span>See who is off before you plan.</span></div>
+        </li>
+        <li>
+          <span class="pt-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.2 7.7 8 9 4.8-1.3 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div><strong>Full audit trail</strong><span>Who did what, when and from where.</span></div>
+        </li>
+      </ul>
     </div>
-    <p class="muted small"><a href="/api/docs/">API docs (Swagger)</a></p>
-  </form>
+
+    <div class="mock" aria-hidden="true">
+      <div class="mock-row"><span class="mock-title">Casual leave</span><span class="mock-chip">APPROVED</span></div>
+      <div class="mock-sub">Mon 25 - Wed 27 Jan &middot; 2 working days</div>
+      <div class="mock-bar"><span></span></div>
+    </div>
+  </aside>
+
+  <section class="auth-panel">
+    <form id="login-form" class="auth-form" autocomplete="on">
+      <h2>Welcome back</h2>
+      <p class="muted">Sign in to manage your leave.</p>
+
+      <label>Username
+        <span class="field">
+          <svg class="ficon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <input id="login-username" name="username" placeholder="e.g. employee1" required autofocus>
+        </span>
+      </label>
+
+      <label>Password
+        <span class="field">
+          <svg class="ficon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input id="login-password" name="password" type="password" placeholder="Your password" required>
+          <button id="pw-toggle" class="pw-toggle" type="button" aria-label="Show password">Show</button>
+        </span>
+      </label>
+
+      <p id="login-error" class="error" hidden></p>
+      <button class="btn primary" type="submit">Sign in</button>
+
+      <div class="or"><span>Try a demo account</span></div>
+      <div class="demo-list">
+        <button type="button" class="demo" data-demo="employee1">
+          <span class="demo-ava a-emp">E</span>
+          <span class="demo-text"><strong>Employee</strong><small>Apply for leave, track balance</small></span>
+        </button>
+        <button type="button" class="demo" data-demo="manager">
+          <span class="demo-ava a-mgr">M</span>
+          <span class="demo-text"><strong>Manager</strong><small>Approve team requests</small></span>
+        </button>
+        <button type="button" class="demo" data-demo="hr">
+          <span class="demo-ava a-hr">H</span>
+          <span class="demo-text"><strong>HR</strong><small>Analytics, holidays, audit log</small></span>
+        </button>
+      </div>
+      <p class="muted small demo-note">Demo password: <code>Pass@1234</code> &middot; <a href="/api/docs/">API docs (Swagger)</a></p>
+    </form>
+  </section>
 </main>
 
 <!-- ============ APP ============ -->
 <div id="app-view" hidden>
   <header class="topbar">
-    <div class="brand">Leave Management</div>
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg></span>Leave Management</div>
     <div class="who">
+      <span id="who-avatar" class="avatar" aria-hidden="true"></span>
       <span id="who-name"></span>
       <span id="who-role" class="badge"></span>
       <button id="logout-btn" class="btn ghost small-btn" type="button">Log out</button>

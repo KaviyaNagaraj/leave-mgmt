@@ -114,6 +114,7 @@
 
     var name = (state.me.first_name + " " + state.me.last_name).trim() || state.me.username;
     $("#who-name").textContent = name;
+    $("#who-avatar").textContent = name.charAt(0).toUpperCase();
     $("#who-role").textContent = state.me.role;
 
     var role = state.me.role;
@@ -168,6 +169,14 @@
       $("#login-username").value = b.dataset.demo;
       $("#login-password").value = "Pass@1234";
     });
+  });
+
+  $("#pw-toggle").addEventListener("click", function () {
+    var input = $("#login-password");
+    var show = input.type === "password";
+    input.type = show ? "text" : "password";
+    this.textContent = show ? "Hide" : "Show";
+    this.setAttribute("aria-label", show ? "Hide password" : "Show password");
   });
 
   $("#logout-btn").addEventListener("click", function () { logout(); });
