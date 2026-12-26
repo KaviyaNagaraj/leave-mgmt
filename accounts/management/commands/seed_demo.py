@@ -1,9 +1,21 @@
+from datetime import date
+
 from django.core.management.base import BaseCommand
 
 from accounts.models import Department, User
-from leaves.models import LeaveType
+from leaves.models import Holiday, LeaveType
 
 PASSWORD = "Pass@1234"
+
+# Fixed-date national holidays (HR can add festival dates in the app).
+HOLIDAYS = [
+    (1, 1, "New Year's Day"),
+    (1, 26, "Republic Day"),
+    (5, 1, "May Day"),
+    (8, 15, "Independence Day"),
+    (10, 2, "Gandhi Jayanti"),
+    (12, 25, "Christmas"),
+]
 
 
 class Command(BaseCommand):
@@ -13,6 +25,12 @@ class Command(BaseCommand):
         dept, _ = Department.objects.get_or_create(name="Engineering")
         for name, quota in (("Casual", 12), ("Sick", 10), ("Earned", 15)):
             LeaveType.objects.get_or_create(name=name, defaults={"yearly_quota": quota})
+
+        for year in (2026, 2027):
+            for month, day, name in HOLIDAYS:
+                Holiday.objects.get_or_create(
+                    date=date(year, month, day), defaults={"name": name}
+                )
 
         def make(username, role, manager=None):
             user, created = User.objects.get_or_create(

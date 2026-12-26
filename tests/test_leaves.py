@@ -12,7 +12,8 @@ pytestmark = pytest.mark.django_db
 def test_employee_can_apply(emp_api, apply_leave, employee):
     r = apply_leave(emp_api)
     assert r.status_code == 201
-    assert r.data["status"] == "PENDING" and r.data["days"] == 3
+    # 10-12 Jan 2030 is Thu-Sat: the Saturday is not counted
+    assert r.data["status"] == "PENDING" and r.data["days"] == 2
     assert r.data["user"] == employee.id
 
 
@@ -67,7 +68,7 @@ def test_manager_approves_and_balance_deducted(emp_api, mgr_api, apply_leave, em
     assert r.status_code == 200 and r.data["status"] == "APPROVED"
     assert r.data["approved_by"] == manager.id
     bal = LeaveBalance.objects.get(user=employee, leave_type=leave_type)
-    assert bal.remaining == 9
+    assert bal.remaining == 10
 
 
 def test_approve_twice_fails(emp_api, mgr_api, apply_leave):

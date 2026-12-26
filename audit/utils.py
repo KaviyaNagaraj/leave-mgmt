@@ -22,3 +22,18 @@ def log_action(request, action, instance, changes=None):
         changes=changes or {},
         ip_address=get_client_ip(request),
     )
+
+
+def log_event(request, action, model, object_id, changes=None):
+    """Log an action that is not tied to a single saved object (e.g. a CSV export)."""
+    user = getattr(request, "user", None)
+    if user is not None and not user.is_authenticated:
+        user = None
+    return AuditLog.objects.create(
+        user=user,
+        action=action,
+        model=model,
+        object_id=str(object_id),
+        changes=changes or {},
+        ip_address=get_client_ip(request),
+    )

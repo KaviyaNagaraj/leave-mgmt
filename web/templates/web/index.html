@@ -47,7 +47,10 @@
 
   <nav class="tabs" id="tabs">
     <button class="tab active" data-tab="mine">My Leaves</button>
+    <button class="tab" data-tab="calendar">Team Calendar</button>
     <button class="tab" data-tab="team" id="tab-team" hidden>Team Requests</button>
+    <button class="tab" data-tab="analytics" id="tab-analytics" hidden>Analytics</button>
+    <button class="tab" data-tab="holidays" id="tab-holidays" hidden>Holidays</button>
     <button class="tab" data-tab="audit" id="tab-audit" hidden>Audit Log</button>
   </nav>
 
@@ -68,6 +71,7 @@
             <label>From <input id="apply-from" type="date" required></label>
             <label>To <input id="apply-to" type="date" required></label>
           </div>
+          <div id="apply-preview" class="hint" hidden></div>
           <label>Reason
             <textarea id="apply-reason" rows="3" placeholder="Optional"></textarea>
           </label>
@@ -108,10 +112,76 @@
           <table>
             <thead><tr>
               <th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th>
-              <th>Reason</th><th>Status</th><th></th>
+              <th>Reason</th><th>Status</th><th>Team check</th><th></th>
             </tr></thead>
             <tbody id="team-body"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Team calendar -->
+    <section id="panel-calendar" class="panel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2 id="cal-title">Team calendar</h2>
+          <div class="cal-nav">
+            <button id="cal-prev" class="btn ghost small-btn" type="button" aria-label="Previous month">&lsaquo;</button>
+            <button id="cal-today" class="btn ghost small-btn" type="button">Today</button>
+            <button id="cal-next" class="btn ghost small-btn" type="button" aria-label="Next month">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="dot c-APPROVED"></i> Approved</span>
+          <span><i class="dot c-PENDING"></i> Pending</span>
+          <span><i class="dot holiday"></i> Public holiday</span>
+          <span class="muted small" id="cal-scope"></span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+      </div>
+    </section>
+
+    <!-- Analytics (HR) -->
+    <section id="panel-analytics" class="panel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Leave analytics</h2>
+          <div class="filters">
+            <label class="inline">Year
+              <input id="an-year" type="number" min="2000" max="2100" class="year-input">
+            </label>
+            <button id="export-btn" class="btn ghost small-btn" type="button">Export CSV</button>
+          </div>
+        </div>
+        <div id="kpis" class="kpis"></div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h2>Approved days by month</h2><div id="chart-month" class="vchart"></div></div>
+        <div class="card"><h2>By leave type</h2><div id="chart-type"></div></div>
+        <div class="card"><h2>By department</h2><div id="chart-dept"></div></div>
+      </div>
+      <p class="muted small">Leave is counted in the month it starts. Only approved leave is included in the charts.</p>
+    </section>
+
+    <!-- Holidays (HR) -->
+    <section id="panel-holidays" class="panel" hidden>
+      <div class="grid-2">
+        <form id="holiday-form" class="card">
+          <h2>Add public holiday</h2>
+          <label>Date <input id="hol-date" type="date" required></label>
+          <label>Name <input id="hol-name" maxlength="100" placeholder="e.g. Pongal" required></label>
+          <p id="hol-error" class="error" hidden></p>
+          <button class="btn primary" type="submit">Add holiday</button>
+          <p class="muted small">Holidays and weekends are not counted as leave days for new requests.</p>
+        </form>
+        <div class="card">
+          <h2>Holidays</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Day</th><th>Name</th><th></th></tr></thead>
+              <tbody id="hol-body"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -126,14 +196,14 @@
               <select id="audit-action">
                 <option value="">All</option>
                 <option>CREATE</option><option>UPDATE</option><option>DELETE</option>
-                <option>APPROVE</option><option>REJECT</option><option>CANCEL</option>
+                <option>APPROVE</option><option>REJECT</option><option>CANCEL</option><option>EXPORT</option>
               </select>
             </label>
             <label class="inline">Model
               <select id="audit-model">
                 <option value="">All</option>
                 <option>LeaveRequest</option><option>User</option><option>Department</option>
-                <option>LeaveType</option><option>LeaveBalance</option>
+                <option>LeaveType</option><option>LeaveBalance</option><option>Holiday</option>
               </select>
             </label>
           </div>

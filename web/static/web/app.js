@@ -3,10 +3,15 @@
   "use strict";
 
   var API = "/api";
-  var state = { token: null, me: null, types: [], auditPrev: null, auditNext: null };
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var state = {
+    token: null, me: null, types: [], auditPrev: null, auditNext: null,
+    calY: 0, calM: 0,
+  };
 
   function $(sel) { return document.querySelector(sel); }
   function $all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function pad(n) { return String(n).padStart(2, "0"); }
 
   function esc(value) {
     return String(value === null || value === undefined ? "" : value).replace(
@@ -37,11 +42,15 @@
     }).join(" | ");
   }
 
+  function authHeaders(extra) {
+    var h = Object.assign({ "Content-Type": "application/json" }, extra || {});
+    if (state.token) h.Authorization = "Bearer " + state.token;
+    return h;
+  }
+
   async function api(path, opts) {
     opts = opts || {};
-    var headers = { "Content-Type": "application/json" };
-    if (state.token) headers.Authorization = "Bearer " + state.token;
-    var res = await fetch(API + path, Object.assign({}, opts, { headers: headers }));
+    var res = await fetch(API + path, Object.assign({}, opts, { headers: authHeaders() }));
     var data = null;
     try { data = await res.json(); } catch (e) { /* empty body */ }
     if (res.status === 401 && state.token) {
@@ -51,6 +60,8 @@
     if (!res.ok) throw new Error(formatError(data) || "Request failed (" + res.status + ")");
     return data;
   }
+
+  function onError(err) { if (err.message !== "Unauthorized") toast(err.message, true); }
 
   function toRelative(url) {
     var u = new URL(url, window.location.origin);
@@ -77,6 +88,9 @@
 
   function statusChip(s) { return '<span class="status s-' + esc(s) + '">' + esc(s) + "</span>"; }
   function emptyRow(cols, text) { return '<tr><td class="empty" colspan="' + cols + '">' + text + "</td></tr>"; }
+  function weekday(dateStr) {
+    return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(dateStr + "T00:00:00").getDay()];
+  }
 
   /* ---------- auth ---------- */
   function showLogin(message) {
@@ -102,9 +116,18 @@
     $("#who-name").textContent = name;
     $("#who-role").textContent = state.me.role;
 
-    var isManager = state.me.role === "MANAGER" || state.me.role === "HR";
-    $("#tab-team").hidden = !isManager;
-    $("#tab-audit").hidden = state.me.role !== "HR";
+    var role = state.me.role;
+    $("#tab-team").hidden = !(role === "MANAGER" || role === "HR");
+    ["#tab-analytics", "#tab-holidays", "#tab-audit"].forEach(function (sel) {
+      $(sel).hidden = role !== "HR";
+    });
+    $("#cal-scope").textContent = role === "HR" ? "Showing everyone"
+      : role === "MANAGER" ? "Showing you and your team" : "Showing you and your team mates";
+
+    var now = new Date();
+    state.calY = now.getFullYear();
+    state.calM = now.getMonth() + 1;
+    $("#an-year").value = now.getFullYear();
 
     $("#apply-type").innerHTML = state.types.map(function (t) {
       return '<option value="' + t.id + '">' + esc(t.name) + "</option>";
@@ -154,7 +177,10 @@
     $all(".tab").forEach(function (t) { t.classList.toggle("active", t.dataset.tab === name); });
     $all(".panel").forEach(function (p) { p.hidden = p.id !== "panel-" + name; });
     if (name === "mine") loadMine();
+    if (name === "calendar") loadCalendar();
     if (name === "team") loadTeam();
+    if (name === "analytics") loadAnalytics();
+    if (name === "holidays") loadHolidays();
     if (name === "audit") loadAudit("/audit-logs/" + auditQuery());
   }
   $("#tabs").addEventListener("click", function (e) {
@@ -190,9 +216,54 @@
   }
 
   async function loadMine() {
-    try { await Promise.all([loadBalances(), loadMyRequests()]); }
-    catch (err) { if (err.message !== "Unauthorized") toast(err.message, true); }
+    try { await Promise.all([loadBalances(), loadMyRequests()]); } catch (err) { onError(err); }
   }
+
+  // Live "working days + team clash" hint under the date pickers.
+  var previewTimer;
+  var previewSeq = 0;
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview, 250);
+  }
+  async function updatePreview() {
+    var el = $("#apply-preview");
+    var from = $("#apply-from").value;
+    var to = $("#apply-to").value;
+    if (!from || !to) { el.hidden = true; return; }
+    if (from > to) {
+      el.className = "hint warn";
+      el.textContent = "The 'To' date is before the 'From' date.";
+      el.hidden = false;
+      return;
+    }
+    var seq = ++previewSeq;
+    try {
+      var d = await api("/leaves/preview/?from_date=" + from + "&to_date=" + to);
+      if (seq !== previewSeq) return;
+      var html = "<strong>" + d.days + " working day" + (d.days === 1 ? "" : "s") + "</strong>";
+      if (d.skipped.length) {
+        html += " &middot; not counted: " + d.skipped.map(function (s) {
+          return esc(weekday(s.date)) + " " + esc(s.date.slice(5)) + " (" + esc(s.reason) + ")";
+        }).join(", ");
+      }
+      if (d.team_conflicts.length) {
+        html += "<br>&#9888; Already on leave in your team: " + d.team_conflicts.map(function (c) {
+          return esc(c.username) + " (" + esc(c.from_date) + " to " + esc(c.to_date) + ")";
+        }).join(", ");
+      }
+      el.className = "hint" + (d.days === 0 || d.team_conflicts.length ? " warn" : "");
+      el.innerHTML = html;
+      el.hidden = false;
+    } catch (err) {
+      if (seq !== previewSeq || err.message === "Unauthorized") return;
+      el.className = "hint warn";
+      el.textContent = err.message;
+      el.hidden = false;
+    }
+  }
+  $("#apply-from").addEventListener("change", schedulePreview);
+  $("#apply-to").addEventListener("change", schedulePreview);
 
   $("#apply-form").addEventListener("submit", async function (e) {
     e.preventDefault();
@@ -211,6 +282,7 @@
         }),
       });
       e.target.reset();
+      $("#apply-preview").hidden = true;
       toast("Leave request submitted.");
       loadMine();
     } catch (err) {
@@ -229,9 +301,78 @@
       toast("Request cancelled.");
       loadMine();
     } catch (err) {
-      if (err.message !== "Unauthorized") toast(err.message, true);
+      onError(err);
       b.disabled = false;
     }
+  });
+
+  /* ---------- team calendar ---------- */
+  async function loadCalendar() {
+    var ym = state.calY + "-" + pad(state.calM);
+    try {
+      var d = await api("/leaves/calendar/?month=" + ym);
+      renderCalendar(d);
+    } catch (err) { onError(err); }
+  }
+
+  function renderCalendar(d) {
+    var y = state.calY, m = state.calM;
+    $("#cal-title").textContent = ["January", "February", "March", "April", "May", "June", "July",
+      "August", "September", "October", "November", "December"][m - 1] + " " + y;
+
+    var holidays = {};
+    d.holidays.forEach(function (h) { holidays[h.date] = h.name; });
+    var today = new Date();
+    var todayKey = today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate());
+
+    var html = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(function (n) {
+      return '<div class="cal-head">' + n + "</div>";
+    }).join("");
+
+    var offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;   // Monday = 0
+    var daysInMonth = new Date(y, m, 0).getDate();
+    for (var i = 0; i < offset; i++) html += '<div class="cal-day blank"></div>';
+
+    for (var day = 1; day <= daysInMonth; day++) {
+      var key = y + "-" + pad(m) + "-" + pad(day);
+      var isWeekend = (offset + day - 1) % 7 >= 5;
+      var isHoliday = Object.prototype.hasOwnProperty.call(holidays, key);
+      var cls = "cal-day" + (isWeekend ? " weekend" : "") + (isHoliday ? " holiday" : "") +
+        (key === todayKey ? " today" : "");
+      var inner = '<div class="num">' + day + "</div>";
+      if (isHoliday) inner += '<div class="hol">' + esc(holidays[key]) + "</div>";
+
+      if (!isWeekend && !isHoliday) {
+        var people = d.leaves.filter(function (l) { return l.from_date <= key && l.to_date >= key; });
+        people.slice(0, 3).forEach(function (l) {
+          inner += '<span class="chip-leave c-' + esc(l.status) + (l.user === state.me.id ? " mine" : "") +
+            '" title="' + esc(l.username + ": " + l.leave_type + ", " + l.from_date + " to " +
+            l.to_date + " (" + l.status + ")") + '">' + esc(l.username) + "</span>";
+        });
+        if (people.length > 3) {
+          inner += '<div class="chip-more" title="' + esc(people.slice(3).map(function (l) {
+            return l.username;
+          }).join(", ")) + '">+' + (people.length - 3) + " more</div>";
+        }
+      }
+      html += '<div class="' + cls + '">' + inner + "</div>";
+    }
+    $("#cal-grid").innerHTML = html;
+  }
+
+  function moveMonth(delta) {
+    state.calM += delta;
+    if (state.calM < 1) { state.calM = 12; state.calY -= 1; }
+    if (state.calM > 12) { state.calM = 1; state.calY += 1; }
+    loadCalendar();
+  }
+  $("#cal-prev").addEventListener("click", function () { moveMonth(-1); });
+  $("#cal-next").addEventListener("click", function () { moveMonth(1); });
+  $("#cal-today").addEventListener("click", function () {
+    var n = new Date();
+    state.calY = n.getFullYear();
+    state.calM = n.getMonth() + 1;
+    loadCalendar();
   });
 
   /* ---------- team requests ---------- */
@@ -243,18 +384,38 @@
         return l.user !== state.me.id && (!status || l.status === status);
       });
       $("#team-body").innerHTML = rows.length ? rows.map(function (l) {
-        var actions = l.status === "PENDING"
+        var pending = l.status === "PENDING";
+        var actions = pending
           ? '<button class="btn ok" data-act="approve" data-id="' + l.id + '">Approve</button>' +
             '<button class="btn bad" data-act="reject" data-id="' + l.id + '">Reject</button>' : "";
+        var check = pending ? '<span class="muted small">checking...</span>' : '<span class="muted">-</span>';
         return "<tr><td>" + esc(l.username) + "</td><td>" + esc(typeName(l.leave_type)) +
           "</td><td>" + esc(l.from_date) + "</td><td>" + esc(l.to_date) + "</td><td>" +
           esc(l.days) + "</td><td>" + esc(l.reason) + "</td><td>" + statusChip(l.status) +
-          '</td><td class="actions">' + actions + "</td></tr>";
-      }).join("") : emptyRow(8, "Nothing here.");
-    } catch (err) {
-      if (err.message !== "Unauthorized") toast(err.message, true);
-    }
+          '</td><td data-cov="' + l.id + '">' + check + '</td><td class="actions">' + actions + "</td></tr>";
+      }).join("") : emptyRow(9, "Nothing here.");
+
+      rows.filter(function (l) { return l.status === "PENDING"; }).forEach(fillCoverage);
+    } catch (err) { onError(err); }
   }
+
+  async function fillCoverage(l) {
+    try {
+      var c = await api("/leaves/" + l.id + "/conflicts/");
+      var cell = document.querySelector('[data-cov="' + l.id + '"]');
+      if (!cell) return;
+      if (c.count) {
+        var tip = c.conflicts.map(function (x) {
+          return x.username + " (" + x.from_date + " to " + x.to_date + ", " + x.status + ")";
+        }).join("; ");
+        cell.innerHTML = '<span class="warn-chip" title="' + esc(tip) + '">&#9888; ' + c.count +
+          " teammate" + (c.count === 1 ? "" : "s") + " off</span>";
+      } else {
+        cell.innerHTML = '<span class="ok-text">No overlap</span>';
+      }
+    } catch (err) { /* the warning is optional */ }
+  }
+
   $("#team-status").addEventListener("change", loadTeam);
 
   $("#team-body").addEventListener("click", async function (e) {
@@ -267,9 +428,108 @@
       toast(act === "approve" ? "Leave approved." : "Leave rejected.");
       loadTeam();
     } catch (err) {
-      if (err.message !== "Unauthorized") toast(err.message, true);
+      onError(err);
       b.disabled = false;
     }
+  });
+
+  /* ---------- analytics (HR) ---------- */
+  function hbars(el, items) {
+    var max = Math.max.apply(null, items.map(function (i) { return i.days; }).concat([1]));
+    el.innerHTML = items.length ? items.map(function (i) {
+      return '<div class="hrow"><div class="hl"><span>' + esc(i.name) + "</span><strong>" +
+        esc(i.days) + '</strong></div><div class="htrack"><div class="hfill" style="width:' +
+        (i.days / max * 100) + '%"></div></div></div>';
+    }).join("") : '<p class="muted small">No approved leave yet.</p>';
+  }
+
+  async function loadAnalytics() {
+    var year = parseInt($("#an-year").value, 10) || new Date().getFullYear();
+    try {
+      var d = await api("/analytics/summary/?year=" + year);
+      var t = d.totals;
+      var cards = [
+        ["Requests in " + d.year, t.requests],
+        ["Approved days", t.approved_days],
+        ["Pending (all years)", d.pending_all_years],
+        ["On leave today", d.on_leave_today],
+        ["Rejected", t.rejected],
+      ];
+      $("#kpis").innerHTML = cards.map(function (c) {
+        return '<div class="kpi"><div class="k-num">' + esc(c[1]) + '</div><div class="k-label">' +
+          esc(c[0]) + "</div></div>";
+      }).join("");
+
+      var max = Math.max.apply(null, d.by_month.map(function (m) { return m.days; }).concat([1]));
+      $("#chart-month").innerHTML = d.by_month.map(function (m) {
+        return '<div class="vcol"><div class="vval">' + (m.days || "") + '</div><div class="vbar" style="height:' +
+          (m.days / max * 80) + '%"></div><div class="vlab">' + MONTHS[m.month - 1] + "</div></div>";
+      }).join("");
+      hbars($("#chart-type"), d.by_leave_type);
+      hbars($("#chart-dept"), d.by_department);
+    } catch (err) { onError(err); }
+  }
+  $("#an-year").addEventListener("change", loadAnalytics);
+
+  $("#export-btn").addEventListener("click", async function () {
+    var year = parseInt($("#an-year").value, 10) || new Date().getFullYear();
+    try {
+      var res = await fetch(API + "/leaves/export/?date_from=" + year + "-01-01&date_to=" + year + "-12-31", {
+        headers: authHeaders(),
+      });
+      if (res.status === 401) { logout("Session expired. Please sign in again."); return; }
+      if (!res.ok) throw new Error("Export failed (" + res.status + ")");
+      var blob = await res.blob();
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "leave_requests_" + year + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast("CSV downloaded.");
+    } catch (err) { onError(err); }
+  });
+
+  /* ---------- holidays (HR) ---------- */
+  async function loadHolidays() {
+    try {
+      var rows = await fetchAll("/holidays/");
+      var today = new Date().toISOString().slice(0, 10);
+      $("#hol-body").innerHTML = rows.length ? rows.map(function (h) {
+        return '<tr class="' + (h.date < today ? "past" : "") + '"><td>' + esc(h.date) + "</td><td>" +
+          esc(weekday(h.date)) + "</td><td>" + esc(h.name) + '</td><td><button class="btn bad" data-del="' +
+          h.id + '">Delete</button></td></tr>';
+      }).join("") : emptyRow(4, "No holidays added.");
+    } catch (err) { onError(err); }
+  }
+
+  $("#holiday-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var errEl = $("#hol-error");
+    errEl.hidden = true;
+    try {
+      await api("/holidays/", {
+        method: "POST",
+        body: JSON.stringify({ date: $("#hol-date").value, name: $("#hol-name").value.trim() }),
+      });
+      e.target.reset();
+      toast("Holiday added.");
+      loadHolidays();
+    } catch (err) {
+      if (err.message !== "Unauthorized") { errEl.textContent = err.message; errEl.hidden = false; }
+    }
+  });
+
+  $("#hol-body").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-del]");
+    if (!b || !window.confirm("Delete this holiday?")) return;
+    try {
+      await api("/holidays/" + b.dataset.del + "/", { method: "DELETE" });
+      toast("Holiday deleted.");
+      loadHolidays();
+    } catch (err) { onError(err); }
   });
 
   /* ---------- audit log (HR) ---------- */
@@ -297,9 +557,7 @@
           "</td><td>" + esc(a.object_id) + "</td><td>" + esc(a.ip_address || "-") +
           "</td><td>" + changes + "</td></tr>";
       }).join("") : emptyRow(7, "No entries.");
-    } catch (err) {
-      if (err.message !== "Unauthorized") toast(err.message, true);
-    }
+    } catch (err) { onError(err); }
   }
   $("#audit-action").addEventListener("change", function () { loadAudit("/audit-logs/" + auditQuery()); });
   $("#audit-model").addEventListener("change", function () { loadAudit("/audit-logs/" + auditQuery()); });
